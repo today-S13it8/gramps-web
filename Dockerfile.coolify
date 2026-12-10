@@ -1,0 +1,12 @@
+# Coolify build: compiles the frontend, then layers it onto the Gramps Web API image.
+# The upstream Dockerfile expects a prebuilt dist/ folder, which is gitignored.
+FROM node:22 AS build
+WORKDIR /src
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+FROM dmstraub/gramps-webapi:latest
+COPY --from=build /src/dist /app/static
+LABEL org.opencontainers.image.source="https://github.com/today-S13it8/gramps-web"

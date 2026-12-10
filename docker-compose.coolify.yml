@@ -1,0 +1,63 @@
+# Coolify deployment for familytree.s13it8.com
+# In Coolify, set the grampsweb service domain to https://familytree.s13it8.com
+services:
+  grampsweb:
+    build:
+      context: .
+      dockerfile: Dockerfile.coolify
+    restart: always
+    expose:
+      - "5000"
+    environment:
+      - SERVICE_FQDN_GRAMPSWEB_5000
+      - GRAMPSWEB_TREE=Gramps Web
+      - GRAMPSWEB_BASE_URL=https://familytree.s13it8.com
+      - GRAMPSWEB_CELERY_CONFIG__broker_url=redis://grampsweb_redis:6379/0
+      - GRAMPSWEB_CELERY_CONFIG__result_backend=redis://grampsweb_redis:6379/0
+      - GRAMPSWEB_RATELIMIT_STORAGE_URI=redis://grampsweb_redis:6379/1
+    volumes:
+      - gramps_users:/app/users
+      - gramps_index:/app/indexdir
+      - gramps_thumbs:/app/thumbnail_cache
+      - gramps_cache:/app/cache
+      - gramps_secret:/app/secret
+      - gramps_db:/root/.gramps/grampsdb
+      - gramps_media:/app/media
+      - gramps_tmp:/tmp
+    depends_on:
+      - grampsweb_redis
+
+  grampsweb_celery:
+    image: dmstraub/gramps-webapi:latest
+    restart: always
+    command: celery -A gramps_webapi.celery worker --loglevel=INFO --concurrency=2
+    environment:
+      - GRAMPSWEB_TREE=Gramps Web
+      - GRAMPSWEB_BASE_URL=https://familytree.s13it8.com
+      - GRAMPSWEB_CELERY_CONFIG__broker_url=redis://grampsweb_redis:6379/0
+      - GRAMPSWEB_CELERY_CONFIG__result_backend=redis://grampsweb_redis:6379/0
+    volumes:
+      - gramps_users:/app/users
+      - gramps_index:/app/indexdir
+      - gramps_thumbs:/app/thumbnail_cache
+      - gramps_cache:/app/cache
+      - gramps_secret:/app/secret
+      - gramps_db:/root/.gramps/grampsdb
+      - gramps_media:/app/media
+      - gramps_tmp:/tmp
+    depends_on:
+      - grampsweb_redis
+
+  grampsweb_redis:
+    image: redis:7-alpine
+    restart: always
+
+volumes:
+  gramps_users:
+  gramps_index:
+  gramps_thumbs:
+  gramps_cache:
+  gramps_secret:
+  gramps_db:
+  gramps_media:
+  gramps_tmp:
