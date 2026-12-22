@@ -8,6 +8,8 @@ on:
 
 jobs:
   build:
+    # Only the original project can push to ghcr.io/gramps-project; skip in forks
+    if: github.repository == 'gramps-project/gramps-web'
     runs-on: ubuntu-latest
     steps:
       - name: checkout code
